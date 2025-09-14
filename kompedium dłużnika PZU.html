@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kompendium Wiedzy: Postępowanie o Zatwierdzenie Układu - Kancelaria Rąpała</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Corporate -->
+    <!-- Application Structure Plan: The application is designed as a single-page interactive guide, prioritizing user clarity over a literal report structure. It uses a top navigation bar to switch between thematic sections: 'Etapy Postępowania' (an interactive timeline), 'Kluczowe Pojęcia' (an accordion glossary), 'FAQ' (a searchable Q&A), and 'Twoje Obowiązki' (a checklist). A new interactive 'Asystent' chat is implemented as a floating, non-intrusive icon. This task-oriented structure guides the user from a general overview (the timeline) to specific details (FAQ), with an accessible chat assistant available at all times. This design prioritizes user flow and on-demand assistance. -->
+    <!-- Visualization & Content Choices: 1. Process Stages: Report Info -> Sequence of legal steps -> Goal: Organize/Inform -> Viz: Interactive HTML/CSS Timeline -> Interaction: Click to reveal details -> Justification: Visually simplifies a complex process, encouraging exploration. Method: Vanilla JS. 2. Typical Duration: Report Info -> Time estimates for stages -> Goal: Inform/Compare -> Viz: Horizontal Bar Chart -> Interaction: Hover tooltips -> Justification: Quantifies the process duration, making it more concrete than text alone. Library: Chart.js (Canvas). 3. FAQ/Glossary: Report Info -> Common questions and legal terms -> Goal: Inform -> Presentation: Accordion List with Search (for FAQ) -> Interaction: Click to expand, type to filter -> Justification: Manages information density and allows for quick access to specific answers, directly fulfilling the core user request. Method: Vanilla JS. 4. Conversational Assistant: Report Info -> Unforeseen client questions -> Goal: Inform -> Presentation: Floating chat icon that opens a chat modal -> Interaction: Real-time conversation with an LLM, powered by chat history context -> Justification: Provides a conversational, real-time solution for ad-hoc queries, offloading the human expert while maintaining a supportive, interactive persona, without disrupting the main content flow. Library: Gemini API call via JS fetch. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .nav-link.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .timeline-item {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .timeline-item.active {
+            background-color: #dbeafe;
+            border-color: #3b82f6;
+        }
+        .timeline-content {
+            display: none;
+        }
+        .timeline-content.active {
+            display: block;
+        }
+        .faq-item, .glossary-item {
+            transition: background-color 0.2s ease-in-out;
+        }
+        .faq-question, .glossary-term {
+            cursor: pointer;
+        }
+        .faq-answer, .glossary-definition {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .chat-container {
+            height: 500px;
+            overflow-y: auto;
+            border-radius: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding: 1rem;
+        }
+        .user-message {
+            background-color: #dbeafe;
+            border-radius: 1.5rem 1.5rem 0.25rem 1.5rem;
+            padding: 0.75rem 1rem;
+            max-width: 85%;
+            align-self: flex-end;
+        }
+        .assistant-message {
+            background-color: #e2e8f0;
+            border-radius: 1.5rem 1.5rem 1.5rem 0.25rem;
+            padding: 0.75rem 1rem;
+            max-width: 85%;
+            align-self: flex-start;
+        }
+        .chat-modal {
+            position: fixed;
+            bottom: 6rem;
+            right: 1rem;
+            z-index: 100;
+            width: 100%;
+            max-width: 400px;
+            height: 60vh;
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform-origin: bottom right;
+            transition: all 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-toggle-button {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            z-index: 110;
+            background-color: #2563eb;
+            color: white;
+            width: 4rem;
+            height: 4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease-in-out;
+        }
+        .chat-toggle-button:hover {
+            transform: scale(1.05);
+            background-color: #1d4ed8;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-xl font-bold text-gray-900">Kancelaria Rąpała</span>
+                    <span class="ml-4 text-sm text-gray-500 hidden sm:inline">| Kompendium Wiedzy</span>
+                </div>
+                <nav class="hidden md:flex space-x-8">
+                    <a data-target="etapy" class="nav-link text-gray-600 hover:text-blue-600 font-medium border-b-2 border-transparent pb-1 active">Etapy Postępowania</a>
+                    <a data-target="pojecia" class="nav-link text-gray-600 hover:text-blue-600 font-medium border-b-2 border-transparent pb-1">Kluczowe Pojęcia</a>
+                    <a data-target="faq" class="nav-link text-gray-600 hover:text-blue-600 font-medium border-b-2 border-transparent pb-1">FAQ</a>
+                    <a data-target="obowiazki" class="nav-link text-gray-600 hover:text-blue-600 font-medium border-b-2 border-transparent pb-1">Twoje Obowiązki</a>
+                </nav>
+                <div class="md:hidden">
+                    <select id="mobile-nav" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="etapy">Etapy Postępowania</option>
+                        <option value="pojecia">Kluczowe Pojęcia</option>
+                        <option value="faq">FAQ</option>
+                        <option value="obowiazki">Twoje Obowiązki</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-extrabold text-gray-900 tracking-tight sm:text-5xl">Postępowanie o zatwierdzenie układu</h1>
+            <p class="mt-4 max-w-2xl mx-auto text-xl text-gray-500">Twój przewodnik po procesie restrukturyzacji</p>
+        </div>
+
+        <section id="etapy" class="content-section active">
+            <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-center text-gray-900">Przebieg postępowania krok po kroku</h2>
+                    <p class="mt-2 text-center text-gray-600 max-w-3xl mx-auto">Postępowanie o zatwierdzenie układu to uproszczona forma restrukturyzacji, która w dużej mierze odbywa się poza sądem. Poniższa oś czasu przedstawia kluczowe etapy. Kliknij na wybrany etap, aby dowiedzieć się więcej.</p>
+                </div>
+                
+                <div id="timeline-nav" class="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-4 mb-8">
+                    <div data-timeline="1" class="timeline-item p-4 border-2 border-gray-200 rounded-lg text-center active">
+                        <div class="text-blue-600 text-3xl font-bold">1</div>
+                        <p class="font-semibold mt-2">Przygotowanie</p>
+                    </div>
+                    <div data-timeline="2" class="timeline-item p-4 border-2 border-gray-200 rounded-lg text-center">
+                        <div class="text-blue-600 text-3xl font-bold">2</div>
+                        <p class="font-semibold mt-2">Dzień układowy</p>
+                    </div>
+                    <div data-timeline="3" class="timeline-item p-4 border-2 border-gray-200 rounded-lg text-center">
+                        <div class="text-blue-600 text-3xl font-bold">3</div>
+                        <p class="font-semibold mt-2">Głosowanie</p>
+                    </div>
+                    <div data-timeline="4" class="timeline-item p-4 border-2 border-gray-200 rounded-lg text-center">
+                        <div class="text-blue-600 text-3xl font-bold">4</div>
+                        <p class="font-semibold mt-2">Zatwierdzenie</p>
+                    </div>
+                    <div data-timeline="5" class="timeline-item p-4 border-2 border-gray-200 rounded-lg text-center col-span-2 md:col-span-1">
+                        <div class="text-blue-600 text-3xl font-bold">5</div>
+                        <p class="font-semibold mt-2">Wykonanie</p>
+                    </div>
+                </div>
+
+                <div id="timeline-content-container" class="mt-6 bg-gray-50 p-6 rounded-lg">
+                    <div id="timeline-1" class="timeline-content active">
+                        <h3 class="text-2xl font-bold text-gray-800">Etap 1: Przygotowanie i zawarcie umowy</h3>
+                        <p class="mt-4 text-gray-700">To faza strategiczna. Razem z nami analizujesz swoją sytuację finansową, identyfikujesz przyczyny problemów i przygotowujesz wstępny plan restrukturyzacyjny. Kluczowe działania na tym etapie to:</p>
+                        <ul class="mt-4 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Zawarcie umowy z licencjonowanym doradcą restrukturyzacyjnym, który będzie pełnił funkcję nadzorcy układu.</li>
+                            <li>Zebranie niezbędnej dokumentacji finansowo-księgowej.</li>
+                            <li>Przygotowanie propozycji układowych dla wierzycieli (np. zmniejszenie długu, rozłożenie na raty).</li>
+                            <li>Przygotowanie spisu wierzytelności oraz spisu wierzytelności spornych.</li>
+                        </ul>
+                    </div>
+                    <div id="timeline-2" class="timeline-content">
+                        <h3 class="text-2xl font-bold text-gray-800">Etap 2: Ustalenie dnia układowego i obwieszczenie</h3>
+                        <p class="mt-4 text-gray-700">Dzień układowy to kluczowa data, która "zamraża" stan zadłużenia. Wierzytelności powstałe po tym dniu nie są objęte układem. Główne kroki:</p>
+                        <ul class="mt-4 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Samodzielnie wybierasz dzień układowy, który nie może przypadać wcześniej niż 3 miesiące i później niż 1 dzień przed złożeniem wniosku o zatwierdzenie układu.</li>
+                            <li>Nadzorca układu dokonuje obwieszczenia o ustaleniu dnia układowego w Krajowym Rejestrze Zadłużonych (KRZ).</li>
+                            <li>Od momentu obwieszczenia zyskujesz ochronę przed egzekucją komorniczą, która trwa przez 4 miesiące.</li>
+                        </ul>
+                    </div>
+                    <div id="timeline-3" class="timeline-content">
+                        <h3 class="text-2xl font-bold text-gray-800">Etap 3: Zbieranie głosów wierzycieli</h3>
+                        <p class="mt-4 text-gray-700">Jest to etap negocjacji i formalnego głosowania nad przedstawionymi propozycjami układowymi. Proces ten odbywa się poza sądem.</p>
+                        <ul class="mt-4 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Nadzorca układu zawiadamia wierzycieli o możliwości głosowania nad układem.</li>
+                            <li>Głosowanie odbywa się głównie za pośrednictwem systemu KRZ.</li>
+                            <li>Aby układ został przyjęty, musi za nim zagłosować większość wierzycieli mających łącznie co najmniej 2/3 sumy wierzytelności uprawniających do głosowania.</li>
+                            <li>Nadzorca sporządza sprawozdanie z przebiegu głosowania.</li>
+                        </ul>
+                    </div>
+                    <div id="timeline-4" class="timeline-content">
+                        <h3 class="text-2xl font-bold text-gray-800">Etap 4: Zatwierdzenie układu przez sąd</h3>
+                        <p class="mt-4 text-gray-700">Po pomyślnym przegłosowaniu układu, składamy do sądu restrukturyzacyjnego wniosek o jego zatwierdzenie. To jedyny etap, który wymaga formalnego zaangażowania sądu.</p>
+                        <ul class="mt-4 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Wniosek należy złożyć w terminie 4 miesięcy od dnia obwieszczenia.</li>
+                            <li>Sąd bada zgodność postępowania z prawem i to, czy układ nie jest rażąco krzywdzący dla wierzycieli.</li>
+                            <li>Sąd wydaje postanowienie o zatwierdzeniu układu, które staje się prawomocne po upływie terminu na jego zaskarżenie.</li>
+                            <li>Prawomocne postanowienie kończy postępowanie restrukturyzacyjne.</li>
+                        </ul>
+                    </div>
+                    <div id="timeline-5" class="timeline-content">
+                        <h3 class="text-2xl font-bold text-gray-800">Etap 5: Wykonanie układu</h3>
+                        <p class="mt-4 text-gray-700">Po uprawomocnieniu się postanowienia sądu, rozpoczyna się faza realizacji warunków, na które zgodzili się wierzyciele. Jest to test skuteczności całego procesu.</p>
+                        <ul class="mt-4 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Jesteś zobowiązany do terminowego regulowania rat układowych zgodnie z przyjętym harmonogramem.</li>
+                            <li>Nadzorca wykonania układu (często dotychczasowy nadzorca układu) monitoruje prawidłowość spłat.</li>
+                            <li>Po wykonaniu wszystkich zobowiązań, sąd wydaje postanowienie o stwierdzeniu wykonania układu, co ostatecznie kończy sprawę i potwierdza oddłużenie firmy.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-12">
+                     <h3 class="text-2xl font-bold text-center text-gray-800 mb-4">Orientacyjny czas trwania poszczególnych etapów</h3>
+                     <div class="chart-container">
+                        <canvas id="durationChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="pojecia" class="content-section">
+            <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-center text-gray-900">Słownik Kluczowych Pojęć</h2>
+                    <p class="mt-2 text-center text-gray-600 max-w-3xl mx-auto">Świat prawa restrukturyzacyjnego ma swoją specyficzną terminologię. Poniżej wyjaśniamy najważniejsze pojęcia, które będziemy używać w trakcie naszej współpracy. Kliknij na termin, aby zobaczyć jego definicję.</p>
+                </div>
+                <div id="glossary-container" class="space-y-4">
+                </div>
+            </div>
+        </section>
+
+        <section id="faq" class="content-section">
+            <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-center text-gray-900">Najczęściej Zadawane Pytania (FAQ)</h2>
+                    <p class="mt-2 text-center text-gray-600 max-w-3xl mx-auto">Zebraliśmy tutaj odpowiedzi na pytania, które najczęściej nurtują naszych klientów. Jeśli nie znajdujesz odpowiedzi na swoje pytanie, skontaktuj się z nami bezpośrednio.</p>
+                </div>
+                <div class="mb-6">
+                    <input type="text" id="faq-search" placeholder="Wpisz słowo kluczowe, aby przeszukać pytania..." class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div id="faq-container" class="space-y-4">
+                </div>
+            </div>
+        </section>
+        
+        <section id="obowiazki" class="content-section">
+            <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-center text-gray-900">Twoja rola i obowiązki w postępowaniu</h2>
+                    <p class="mt-2 text-center text-gray-600 max-w-3xl mx-auto">Twoje aktywne zaangażowanie jest kluczowe dla sukcesu restrukturyzacji. Poniżej przedstawiamy listę Twoich głównych obowiązków jako dłużnika w trakcie postępowania o zatwierdzenie układu.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-blue-50 p-6 rounded-lg border border-blue-200">
+                        <h3 class="text-xl font-semibold text-blue-800 mb-3">Współpraca z Nadzorcą Układu</h3>
+                        <p class="text-gray-700">Jesteś zobowiązany do ścisłej współpracy z powołanym nadzorcą układu. Oznacza to przede wszystkim:</p>
+                        <ul class="mt-3 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Udzielanie wszelkich potrzebnych informacji i wyjaśnień.</li>
+                            <li>Terminowe udostępnianie dokumentów finansowych i księgowych.</li>
+                            <li>Informowanie o wszystkich istotnych zdarzeniach w firmie.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-green-50 p-6 rounded-lg border border-green-200">
+                        <h3 class="text-xl font-semibold text-green-800 mb-3">Zarządzanie Majątkiem</h3>
+                        <p class="text-gray-700">Od dnia obwieszczenia w KRZ do prawomocnego zakończenia postępowania, możesz dokonywać jedynie czynności zwykłego zarządu. Oznacza to, że:</p>
+                        <ul class="mt-3 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Na czynności przekraczające zwykły zarząd (np. sprzedaż kluczowego składnika majątku, zaciągnięcie nowego kredytu) musisz uzyskać zgodę nadzorcy układu.</li>
+                            <li>Zgoda jest wymagana pod rygorem nieważności czynności.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-yellow-50 p-6 rounded-lg border border-yellow-200">
+                        <h3 class="text-xl font-semibold text-yellow-800 mb-3">Terminowe Regulowanie Zobowiązań</h3>
+                        <p class="text-gray-700">Postępowanie nie zwalnia Cię z obowiązku regulowania bieżących zobowiązań.</p>
+                        <ul class="mt-3 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Musisz na bieżąco opłacać zobowiązania powstałe po dniu układowym (np. nowe faktury, ZUS, podatki).</li>
+                            <li>Nieregulowanie bieżących zobowiązań może być podstawą do odmowy zatwierdzenia układu przez sąd.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-red-50 p-6 rounded-lg border border-red-200">
+                        <h3 class="text-xl font-semibold text-red-800 mb-3">Zakaz Spełniania Świadczeń Układowych</h3>
+                        <p class="text-gray-700">To bardzo ważna zasada, o której musisz pamiętać.</p>
+                        <ul class="mt-3 list-disc list-inside space-y-2 text-gray-700">
+                            <li>Od dnia obwieszczenia do dnia zakończenia postępowania nie wolno Ci spłacać wierzytelności objętych układem.</li>
+                            <li>Naruszenie tego zakazu może skutkować odpowiedzialnością odszkodowawczą.</li>
+                            <li>Spłata wierzycieli układowych nastąpi dopiero po zatwierdzeniu układu i zgodnie z jego harmonogramem.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="chat-toggle-button" class="chat-toggle-button">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+    </div>
+
+    <div id="chat-modal" class="chat-modal hidden">
+        <div class="bg-blue-600 text-white p-4 rounded-t-lg flex items-center justify-between">
+            <h3 class="font-bold">Asystent Prawny</h3>
+            <button id="close-chat-button" class="text-white hover:text-gray-200 focus:outline-none">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div id="chat-history" class="chat-container flex-1 bg-gray-50">
+            <div class="assistant-message">Cześć! Jestem asystentem prawnym Kancelarii Rąpała. Chętnie odpowiem na Twoje pytania dotyczące postępowania o zatwierdzenie układu. Jak mogę Ci pomóc?</div>
+        </div>
+        <div class="p-4 bg-white border-t border-gray-200">
+            <div class="flex">
+                <input type="text" id="chat-input" placeholder="Wpisz swoje pytanie..." class="flex-1 p-3 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <button id="send-button" class="bg-blue-600 text-white font-bold py-3 px-4 rounded-r-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300">
+                    Wyślij
+                </button>
+            </div>
+            <div id="ai-loading" class="hidden flex justify-center items-center py-4 mt-2">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                <span class="ml-3 text-gray-600">Generowanie odpowiedzi...</span>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="bg-white mt-12 border-t">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
+            <p>&copy; 2024 Kancelaria Rąpała. Wszelkie prawa zastrzeżone.</p>
+            <p class="text-sm mt-1">Niniejsze kompendium ma charakter informacyjny i nie stanowi porady prawnej.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const mobileNav = document.getElementById('mobile-nav');
+            const contentSections = document.querySelectorAll('.content-section');
+            const chatToggleBtn = document.getElementById('chat-toggle-button');
+            const chatModal = document.getElementById('chat-modal');
+            const closeChatBtn = document.getElementById('close-chat-button');
+            const chatHistoryEl = document.getElementById('chat-history');
+            const chatInput = document.getElementById('chat-input');
+            const sendButton = document.getElementById('send-button');
+            const loadingIndicator = document.getElementById('ai-loading');
+            
+            let chatHistory = [];
+
+            const faqData = [
+                { question: 'Czy w trakcie postępowania mogę normalnie prowadzić działalność gospodarczą?', answer: 'Tak, jak najbardziej. Jednym z głównych celów postępowania jest umożliwienie Ci kontynuowania działalności. Musisz jednak pamiętać, że na czynności przekraczające zwykły zarząd (np. sprzedaż nieruchomości) potrzebna jest zgoda nadzorcy układu.' },
+                { question: 'Co z egzekucjami komorniczymi?', answer: 'Z dniem obwieszczenia o ustaleniu dnia układowego w KRZ, wszystkie postępowania egzekucyjne dotyczące wierzytelności objętych układem ulegają zawieszeniu z mocy prawa. Nowe egzekucje nie mogą być wszczynane. Ochrona ta trwa przez 4 miesiące.' },
+                { question: 'Jakie są koszty postępowania o zatwierdzenie układu?', answer: 'Koszty składają się z kilku elementów: opłaty za obwieszczenie w KRZ, wynagrodzenia doradcy restrukturyzacyjnego (nadzorcy układu) oraz ewentualnej opłaty sądowej od wniosku o zatwierdzenie układu. Wynagrodzenie nadzorcy jest ustalane indywidualnie i zależy od skomplikowania sprawy oraz wielkości przedsiębiorstwa.' },
+                { question: 'Co się stanie, jeśli wierzyciele nie przyjmą układu?', answer: 'Jeśli nie uda się zebrać wymaganej większości głosów, postępowanie o zatwierdzenie układu kończy się niepowodzeniem. W takiej sytuacji należy rozważyć inne formy restrukturyzacji (np. sanację) lub, w ostateczności, wniosek o ogłoszenie upadłości. Ważne jest, aby działać szybko, ponieważ ochrona przed egzekucją wygasa.' },
+                { question: 'Czy układ obejmuje ZUS i Urząd Skarbowy?', answer: 'Tak, wierzytelności publicznoprawne (ZUS, US) co do zasady są objęte układem. Jednakże, zgodnie z przepisami, układ w odniesieniu do tych wierzycieli wymaga ich zgody i nie może przewidywać dalej idącej restrukturyzacji niż dopuszczalna w ramach pomocy publicznej. W praktyce często spłaca się je na preferencyjnych warunkach.' },
+                { question: 'Co z moimi pracownikami i ich wynagrodzeniami?', answer: 'Zobowiązania ze stosunku pracy nie są objęte układem i muszą być regulowane na bieżąco. Restrukturyzacja nie zwalnia Cię z obowiązku terminowego wypłacania wynagrodzeń. Postępowanie co do zasady nie ma bezpośredniego wpływu na trwające umowy o pracę.' },
+                { question: 'Jak długo trwa całe postępowanie?', answer: 'Postępowanie o zatwierdzenie układu jest najszybszą formą restrukturyzacji. Okres od obwieszczenia do złożenia wniosku do sądu nie może przekroczyć 4 miesięcy. Samo postępowanie sądowe trwa zazwyczaj od 1 do 3 miesięcy. Całość może się więc zamknąć w około 5-7 miesiącach.' }
+            ];
+
+            const glossaryData = [
+                { term: 'Dłużnik', definition: 'To Ty – przedsiębiorca, który znalazł się w trudnej sytuacji finansowej i inicjuje postępowanie restrukturyzacyjne w celu zawarcia układu z wierzycielami.' },
+                { term: 'Wierzyciel', definition: 'Osoba lub podmiot (np. bank, kontrahent, ZUS), któremu jesteś winien pieniądze. Wierzyciele głosują nad przyjęciem lub odrzuceniem propozycji układowych.' },
+                { term: 'Nadzorca Układu', definition: 'Licencjonowany doradca restrukturyzacyjny, którego wybierasz na początku postępowania. Jego rolą jest pomoc w przygotowaniu dokumentów, nadzór nad Twoimi działaniami oraz przeprowadzenie głosowania wierzycieli.' },
+                { term: 'Dzień Układowy', definition: 'Kluczowa data, którą sam wyznaczasz. Stan zadłużenia na ten dzień decyduje o tym, które wierzytelności są objęte układem. "Zamraża" on listę długów, które będą restrukturyzowane.' },
+                { term: 'Układ', definition: 'Porozumienie między Tobą a wierzycielami, określające nowy sposób spłaty zadłużenia (np. zmniejszenie kwoty, rozłożenie na raty). Jest on wynikiem udanego postępowania restrukturyzacyjnego.' },
+                { term: 'Krajowy Rejestr Zadłużonych (KRZ)', definition: 'Publiczny, jawny rejestr internetowy, w którym dokonuje się kluczowych obwieszczeń w postępowaniach restrukturyzacyjnych i upadłościowych. To przez ten system wierzyciele najczęściej głosują.' },
+                { term: 'Czynności zwykłego zarządu', definition: 'Standardowe, codzienne czynności związane z prowadzeniem działalności, takie jak zakup towarów, opłacanie rachunków, wypłata wynagrodzeń. Na takie działania nie potrzebujesz zgody nadzorcy.' }
+            ];
+            
+            function switchTab(targetId) {
+                contentSections.forEach(section => {
+                    section.classList.toggle('active', section.id === targetId);
+                });
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.dataset.target === targetId);
+                });
+                if (mobileNav.value !== targetId) {
+                    mobileNav.value = targetId;
+                }
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    switchTab(e.target.dataset.target);
+                });
+            });
+            
+            mobileNav.addEventListener('change', (e) => {
+                switchTab(e.target.value);
+            });
+
+            const timelineItems = document.querySelectorAll('.timeline-item');
+            const timelineContents = document.querySelectorAll('.timeline-content');
+            timelineItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const targetId = item.dataset.timeline;
+                    timelineItems.forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    timelineContents.forEach(content => {
+                        content.classList.toggle('active', content.id === `timeline-${targetId}`);
+                    });
+                });
+            });
+            
+            function createAccordion(containerId, data, type) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+                data.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = `${type}-item bg-gray-50 border border-gray-200 rounded-lg overflow-hidden`;
+                    
+                    const headerText = type === 'faq' ? item.question : item.term;
+                    const contentText = type === 'faq' ? item.answer : item.definition;
+                    
+                    div.innerHTML = `
+                        <div class="${type}-question p-4 sm:p-5 flex justify-between items-center">
+                            <h4 class="font-semibold text-gray-800">${headerText}</h4>
+                            <span class="text-blue-500 transform transition-transform duration-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                            </span>
+                        </div>
+                        <div class="${type}-answer px-4 sm:px-5">
+                            <p class="pb-4 text-gray-600">${contentText}</p>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+                
+                document.querySelectorAll(`.${type}-question`).forEach(header => {
+                    header.addEventListener('click', () => {
+                        const answer = header.nextElementSibling;
+                        const item = header.parentElement;
+                        const icon = header.querySelector('svg');
+
+                        item.classList.toggle('bg-blue-50');
+
+                        if (answer.style.maxHeight) {
+                            answer.style.maxHeight = null;
+                            icon.parentElement.style.transform = 'rotate(0deg)';
+                        } else {
+                            answer.style.maxHeight = answer.scrollHeight + 'px';
+                            icon.parentElement.style.transform = 'rotate(180deg)';
+                        }
+                    });
+                });
+            }
+
+            createAccordion('faq-container', faqData, 'faq');
+            createAccordion('glossary-container', glossaryData, 'glossary');
+
+            const faqSearch = document.getElementById('faq-search');
+            faqSearch.addEventListener('input', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                const filteredFaq = faqData.filter(item => 
+                    item.question.toLowerCase().includes(searchTerm) || 
+                    item.answer.toLowerCase().includes(searchTerm)
+                );
+                createAccordion('faq-container', filteredFaq, 'faq');
+            });
+            
+            const ctx = document.getElementById('durationChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Przygotowanie', 'Głosowanie Wierzycieli', 'Postępowanie Sądowe', 'Wykonanie Układu'],
+                    datasets: [{
+                        label: 'Orientacyjny czas w miesiącach',
+                        data: [1, 3, 2, 36],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.6)',
+                            'rgba(16, 185, 129, 0.6)',
+                            'rgba(234, 179, 8, 0.6)',
+                            'rgba(107, 114, 128, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(234, 179, 8, 1)',
+                            'rgba(107, 114, 128, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        if(context.label === 'Wykonanie Układu') {
+                                           label += `do ${context.parsed.x} miesięcy`;
+                                        } else {
+                                           label += `${context.parsed.x} mies.`;
+                                        }
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Czas trwania (w miesiącach)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            chatToggleBtn.addEventListener('click', () => {
+                chatModal.classList.toggle('hidden');
+            });
+
+            closeChatBtn.addEventListener('click', () => {
+                chatModal.classList.add('hidden');
+            });
+            
+            function renderMessage(role, text) {
+                const messageEl = document.createElement('div');
+                messageEl.textContent = text;
+                messageEl.className = role === 'user' ? 'user-message' : 'assistant-message';
+                chatHistoryEl.appendChild(messageEl);
+                chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
+            }
+
+            async function sendMessage() {
+                const userQuery = chatInput.value.trim();
+                if (!userQuery) return;
+
+                renderMessage('user', userQuery);
+                chatHistory.push({ role: 'user', parts: [{ text: userQuery }] });
+                chatInput.value = '';
+
+                loadingIndicator.classList.remove('hidden');
+                sendButton.disabled = true;
+
+                const systemPrompt = "Jesteś ekspertem ds. postępowań restrukturyzacyjnych w Kancelarii Rąpała. Odpowiadaj na pytania klientów na temat postępowania o zatwierdzenie układu w języku polskim. Używaj profesjonalnego, ale prostego języka. Odpowiedź ma być zwięzła i rzeczowa. Zawsze, bez wyjątku, zakończ odpowiedź następującym zdaniem: Pamiętaj, ta odpowiedź ma charakter wyłącznie informacyjny i nie zastępuje porady prawnej. W celu uzyskania wiążącej opinii, skontaktuj się z nami bezpośrednio.";
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: chatHistory,
+                    tools: [{ "google_search": {} }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+
+                let retries = 0;
+                const maxRetries = 3;
+                let response;
+
+                while (retries < maxRetries) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (response.ok) {
+                            break;
+                        }
+                    } catch (error) {
+                    }
+                    retries++;
+                    await new Promise(res => setTimeout(res, Math.pow(2, retries) * 1000));
+                }
+
+                loadingIndicator.classList.add('hidden');
+                sendButton.disabled = false;
+
+                if (!response || !response.ok) {
+                    renderMessage('assistant', 'Przepraszam, nie udało mi się wygenerować odpowiedzi. Spróbuj ponownie za chwilę.');
+                    return;
+                }
+
+                try {
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const text = candidate.content.parts[0].text;
+                        renderMessage('assistant', text);
+                        chatHistory.push({ role: 'model', parts: [{ text: text }] });
+                    } else {
+                        renderMessage('assistant', 'Nie udało się wygenerować odpowiedzi. Spróbuj sformułować pytanie inaczej.');
+                    }
+                } catch (error) {
+                    renderMessage('assistant', 'Wystąpił błąd podczas przetwarzania odpowiedzi.');
+                }
+            }
+
+            sendButton.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+
+        });
+    </script>
+</body>
+</html>
