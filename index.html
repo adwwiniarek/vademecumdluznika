@@ -368,6 +368,10 @@
             const navLinks = document.querySelectorAll('.nav-link');
             const mobileNav = document.getElementById('mobile-nav');
             const contentSections = document.querySelectorAll('.content-section');
+            const timelineItems = document.querySelectorAll('.timeline-item');
+            const timelineContents = document.querySelectorAll('.timeline-content');
+            const faqSearch = document.getElementById('faq-search');
+            
             const chatToggleBtn = document.getElementById('chat-toggle-button');
             const chatModal = document.getElementById('chat-modal');
             const closeChatBtn = document.getElementById('close-chat-button');
@@ -421,8 +425,6 @@
                 switchTab(e.target.value);
             });
 
-            const timelineItems = document.querySelectorAll('.timeline-item');
-            const timelineContents = document.querySelectorAll('.timeline-content');
             timelineItems.forEach(item => {
                 item.addEventListener('click', () => {
                     const targetId = item.dataset.timeline;
@@ -480,7 +482,6 @@
             createAccordion('faq-container', faqData, 'faq');
             createAccordion('glossary-container', glossaryData, 'glossary');
 
-            const faqSearch = document.getElementById('faq-search');
             faqSearch.addEventListener('input', (e) => {
                 const searchTerm = e.target.value.toLowerCase();
                 const filteredFaq = faqData.filter(item => 
